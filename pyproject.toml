@@ -36,7 +36,7 @@ compat = ["six>=1.17.0"]
 ai = [
   "httpx>=0.28.1",
   "langchain>=1.5.2",
-  "mcp>=1.30.0,<2.0.0",
+  "mcp>=1.30.0,<3.0.0",
   "pydantic>=2.13.5, <2.14.0",
 ]
 anthropic = ["splunk-sdk[ai]>=3.0.1", "langchain-anthropic>=1.7.12"]

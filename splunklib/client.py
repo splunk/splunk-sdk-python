@@ -64,6 +64,7 @@ import re
 import socket
 from datetime import datetime, timedelta
 from time import sleep
+from typing import cast
 from urllib import parse
 
 try:
@@ -1639,6 +1640,8 @@ class ReadOnlyCollection(Endpoint):
             count = self.null_count
         fetched = 0
         while count == self.null_count or fetched < count:
+            if pagesize is not None and count != self.null_count:
+                pagesize = min(cast(int, pagesize), cast(int, count) - fetched)
             response = self.get(count=pagesize or count, offset=offset, **kwargs)
             items = self._load_list(response)
             N = len(items)

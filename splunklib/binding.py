@@ -563,6 +563,8 @@ class Context:
         self.autologin = kwargs.get("autologin", False)
         self.additional_headers = kwargs.get("headers", [])
         self._self_signed_certificate = kwargs.get("self_signed_certificate", True)
+        self._verify: bool = kwargs.get("verify", False)
+        self._ssl_context: ssl.SSLContext | None = kwargs.get("context")
 
         # Store any cookies in the self.http._cookies dict
         if "cookie" in kwargs and kwargs["cookie"] not in [
@@ -645,12 +647,16 @@ class Context:
         """
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if self.scheme == "https":
-            context = ssl.create_default_context()
-            context.options |= ssl.OP_NO_TLSv1 | ssl.OP_NO_TLSv1_1
-            context.check_hostname = not self._self_signed_certificate
-            context.verify_mode = (
-                ssl.CERT_NONE if self._self_signed_certificate else ssl.CERT_REQUIRED
-            )
+            if self._verify:
+                # verify=True applies to this socket too, like it does to REST calls.
+                context = self._ssl_context or ssl.create_default_context()
+            else:
+                context = ssl.create_default_context()
+                context.options |= ssl.OP_NO_TLSv1 | ssl.OP_NO_TLSv1_1
+                context.check_hostname = not self._self_signed_certificate
+                context.verify_mode = (
+                    ssl.CERT_NONE if self._self_signed_certificate else ssl.CERT_REQUIRED
+                )
             sock = context.wrap_socket(sock, server_hostname=self.host)
         sock.connect((socket.gethostbyname(self.host), self.port))
         return sock

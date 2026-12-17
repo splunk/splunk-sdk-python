@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import ssl
 import sys
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
 from contextlib import asynccontextmanager
@@ -285,6 +286,13 @@ _MCP_DEFAULT_TIMEOUT = 30.0  # General operations (seconds)
 _MCP_DEFAULT_SSE_READ_TIMEOUT = 300.0  # SSE streams - 5 minutes (seconds)
 
 
+def _mcp_verify(service: Service) -> ssl.SSLContext | bool:
+    """Certificate settings of the given service, for the MCP HTTP client."""
+    if not service._verify:  # pyright: ignore[reportPrivateUsage]
+        return False
+    return service._ssl_context or True  # pyright: ignore[reportPrivateUsage]
+
+
 @asynccontextmanager
 async def connect_remote_mcp(
     service: Service,
@@ -305,7 +313,7 @@ async def connect_remote_mcp(
                         "x-splunk-app-id": app_id,
                     },
                     auth=_MCPAuth(f"Bearer {mcp_token}"),
-                    verify=False,
+                    verify=_mcp_verify(service),
                     follow_redirects=True,
                     timeout=httpx.Timeout(_MCP_DEFAULT_TIMEOUT, read=_MCP_DEFAULT_SSE_READ_TIMEOUT),
                 ),

@@ -28,6 +28,9 @@ class SerializedService(BaseModel):
     token: str | None = Field(default=None, repr=False)
     bearer_token: str | None = Field(default=None, repr=False)
     auth_cookies: dict[str, str] | None = Field(default=None, repr=False)
+    # An SSLContext can't be serialized, so with verify=True the rebuilt
+    # connection verifies against the default trust store.
+    verify: bool = False
 
     @classmethod
     def from_service(cls, service: Service) -> Self:
@@ -40,6 +43,7 @@ class SerializedService(BaseModel):
             auth_cookies=(
                 service.get_cookies() if len(service.get_cookies()) != 0 else None  # pyright: ignore[reportUnknownArgumentType]
             ),
+            verify=bool(service._verify),  # pyright: ignore[reportPrivateUsage]
         )
 
     def connect(self) -> Service:
@@ -57,4 +61,5 @@ class SerializedService(BaseModel):
             if self.auth_cookies
             else None,
             autologin=True,
+            verify=self.verify,
         )

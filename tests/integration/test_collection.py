@@ -260,6 +260,20 @@ class CollectionTestCase(testlib.SDKTestCase):
         for coll_name in collections:
             self.assertEventuallyTrue(lambda: test(coll_name))
 
+    def test_iteration_with_count_and_pagesize(self) -> None:
+        for coll_name in ("apps", "roles"):
+            coll = getattr(self.service, coll_name)
+            for count, pagesize, offset in ((1, 5, 0), (3, 2, 0), (5, 2, 0), (3, 2, 1)):
+                with self.subTest(
+                    collection=coll_name, count=count, pagesize=pagesize, offset=offset
+                ):
+                    expected = [entity.name for entity in coll.list(count=count, offset=offset)]
+                    actual = [
+                        entity.name
+                        for entity in coll.iter(count=count, pagesize=pagesize, offset=offset)
+                    ]
+                    self.assertEqual(expected, actual)
+
     def test_paging(self):
         def test(coll_name):
             coll = getattr(self.service, coll_name)
